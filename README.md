@@ -115,4 +115,4 @@ $INFOconfig = array(
 
 ## 📄 开源协议
 
-MIT License
+Copyright (c) 2026 远道 (Nonevy) · MIT License
