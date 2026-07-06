@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherPush - 微信早安天气推送系统</title>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-light: #818cf8;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --code-bg: #1e293b;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.7;
+        }
+
+        /* Header */
+        .hero {
+            background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #a855f7 100%);
+            color: #fff;
+            padding: 60px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 50%, rgba(255,255,255,0.08) 0%, transparent 50%);
+        }
+        .hero h1 {
+            font-size: 2.8em;
+            font-weight: 700;
+            position: relative;
+            letter-spacing: -0.5px;
+        }
+        .hero .emoji { font-size: 1.2em; }
+        .hero p {
+            font-size: 1.15em;
+            opacity: 0.9;
+            margin-top: 12px;
+            position: relative;
+        }
+        .hero .badge {
+            display: inline-block;
+            margin-top: 16px;
+            padding: 6px 18px;
+            border: 1.5px solid rgba(255,255,255,0.4);
+            border-radius: 20px;
+            font-size: 0.9em;
+            position: relative;
+            backdrop-filter: blur(10px);
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Container */
+        .container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* Sections */
+        .section { padding: 50px 0; }
+        .section-title {
+            font-size: 1.6em;
+            font-weight: 700;
+            margin-bottom: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .section-title .icon {
+            width: 36px; height: 36px;
+            background: var(--primary);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1em;
+            color: #fff;
+        }
+
+        /* Cards */
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .card h3 {
+            font-size: 1.15em;
+            margin-bottom: 12px;
+            color: var(--primary);
+        }
+
+        /* Code Block */
+        .code-block {
+            background: var(--code-bg);
+            color: #e2e8f0;
+            border-radius: 10px;
+            padding: 20px 24px;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.9em;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre;
+        }
+        .code-block .comment { color: #94a3b8; }
+        .code-block .key { color: #c084fc; }
+        .code-block .string { color: #34d399; }
+        .code-block .func { color: #60a5fa; }
+        .code-block .var { color: #fbbf24; }
+
+        /* Steps */
+        .steps { counter-reset: step; }
+        .step {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            align-items: flex-start;
+        }
+        .step-num {
+            width: 36px; height: 36px;
+            background: var(--primary);
+            color: #fff;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.95em;
+            flex-shrink: 0;
+        }
+        .step-content { flex: 1; }
+        .step-content h4 { font-size: 1.05em; margin-bottom: 6px; }
+        .step-content p { color: var(--text-muted); font-size: 0.95em; }
+
+        /* Feature Grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .feature-item {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            text-align: center;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .feature-item:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(99,102,241,0.08);
+        }
+        .feature-item .feat-icon {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+        .feature-item h4 { font-size: 1.05em; margin-bottom: 6px; }
+        .feature-item p { font-size: 0.88em; color: var(--text-muted); }
+
+        /* Info Box */
+        .info-box {
+            padding: 16px 20px;
+            border-radius: 10px;
+            margin: 16px 0;
+            font-size: 0.93em;
+        }
+        .info-box.tip {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: #1e40af;
+        }
+        .info-box.warn {
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+        }
+
+        /* Table */
+        .param-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.93em;
+        }
+        .param-table th {
+            background: #f1f5f9;
+            padding: 10px 14px;
+            text-align: left;
+            font-weight: 600;
+            border-radius: 6px 6px 0 0;
+        }
+        .param-table td {
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--border);
+        }
+        .param-table code {
+            background: #f1f5f9;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.9em;
+            color: var(--primary);
+        }
+
+        /* Template */
+        .template-preview {
+            background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+            border: 1.5px solid #86efac;
+            border-radius: 12px;
+            padding: 24px;
+            font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+            font-size: 0.92em;
+            line-height: 2;
+        }
+        .template-preview .tpl-var { color: #7c3aed; font-weight: 600; }
+
+        /* Footer */
+        .footer {
+            text-align: center;
+            padding: 32px 20px;
+            color: var(--text-muted);
+            font-size: 0.9em;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            gap: 4px;
+            margin-bottom: 16px;
+            background: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+        }
+        .tab-btn {
+            padding: 8px 20px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.93em;
+            color: var(--text-muted);
+            transition: all 0.15s;
+        }
+        .tab-btn.active {
+            background: #fff;
+            color: var(--primary);
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        @media (max-width: 640px) {
+            .hero h1 { font-size: 2em; }
+            .section { padding: 36px 0; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Hero -->
+<div class="hero">
+    <h1><span class="emoji">🌤️</span> WeatherPush</h1>
+    <p>微信早安天气推送系统 · 情侣专属每日提醒</p>
+    <span class="badge">PHP 7+ · 微信公众号</span>
+</div>
+
+<div class="container">
+
+    <!-- 项目简介 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">📋</span>项目简介</h2>
+        <div class="card">
+            <p>
+                WeatherPush 是一个基于 PHP 的微信公众号模板消息推送系统，可以定时向微信用户推送
+                <strong>天气、农历日期、节气、生日倒计时、恋爱天数、每日金句</strong>等信息。
+                适合情侣之间或好友之间使用，每天清晨为 TA 送上一份温馨提醒。
+            </p>
+            <div class="info-box tip" style="margin-top: 16px;">
+                <strong>💡 提示：</strong>本系统只需配置一次 <code>config.php</code>，后续通过定时任务（cron / 计划任务）自动执行 <code>index.php</code> 即可实现每日推送。
+            </div>
+        </div>
+
+        <!-- 功能特性 -->
+        <div class="feature-grid">
+            <div class="feature-item">
+                <div class="feat-icon">🌡️</div>
+                <h4>实时天气</h4>
+                <p>获取指定城市天气、温度、风向</p>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">📅</div>
+                <h4>农历节气</h4>
+                <p>农历日期转换 + 二十四节气</p>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">🎂</div>
+                <h4>生日提醒</h4>
+                <p>支持两人生日倒计时</p>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">💕</div>
+                <h4>恋爱天数</h4>
+                <p>自动计算恋爱纪念日天数</p>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">📝</div>
+                <h4>每日金句</h4>
+                <p>中英文每日一句 / 彩虹屁</p>
+            </div>
+            <div class="feature-item">
+                <div class="feat-icon">👥</div>
+                <h4>多人推送</h4>
+                <p>支持同时推送给多个微信用户</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 快速开始 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">🚀</span>快速开始</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-num">1</div>
+                <div class="step-content">
+                    <h4>注册微信公众号</h4>
+                    <p>前往 <a href="https://mp.weixin.qq.com/debug/cgi-bin/sandbox?t=sandbox/login" target="_blank">微信公众平台测试号</a>，扫码登录获取测试号（无需认证的正式公众号也可以）。</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">2</div>
+                <div class="step-content">
+                    <h4>获取配置信息</h4>
+                    <p>在测试号管理页面获取 <strong>appID</strong> 和 <strong>appsecret</strong>，并在"模板消息接口"栏添加下方模板，获取 <strong>template_id</strong>。</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">3</div>
+                <div class="step-content">
+                    <h4>关注测试号</h4>
+                    <p>让需要接收推送的微信用户扫描测试号二维码关注。在"用户列表"中复制其 <strong>微信号（OpenID）</strong>。</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">4</div>
+                <div class="step-content">
+                    <h4>修改配置文件</h4>
+                    <p>编辑 <code>config.php</code>，填入上面获取到的 appID、appsecret、template_id、用户 OpenID，以及个人信息。</p>
+                </div>
+            </div>
+            <div class="step">
+                <div class="step-num">5</div>
+                <div class="step-content">
+                    <h4>部署并设置定时任务</h4>
+                    <p>将项目部署到 PHP 服务器，设置定时任务每天访问 <code>index.php</code> 即可自动推送。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置说明 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">⚙️</span>配置说明</h2>
+        <div class="card">
+            <h3>📄 config.php 配置项</h3>
+            <table class="param-table">
+                <tr><th>配置项</th><th>说明</th><th>示例</th></tr>
+                <tr><td><code>app_id</code></td><td>公众号 AppID</td><td>wx1234567890abcdef</td></tr>
+                <tr><td><code>app_secret</code></td><td>公众号 AppSecret</td><td>abcd1234efgh5678...</td></tr>
+                <tr><td><code>template_id</code></td><td>模板消息 ID</td><td>从测试号模板消息接口获取</td></tr>
+                <tr><td><code>user</code></td><td>接收用户 OpenID 数组</td><td>array('oXXXX1','oXXXX2')</td></tr>
+                <tr><td><code>region</code></td><td>天气城市名称</td><td>武汉 / 北京 / 深圳</td></tr>
+                <tr><td><code>birthday1</code></td><td>第一个人（name + 公历生日）</td><td>array('name'=>'菁菁','birthday'=>'2000-01-01')</td></tr>
+                <tr><td><code>birthday2</code></td><td>第二个人（name + 公历生日）</td><td>array('name'=>'阿羡','birthday'=>'2000-01-01')</td></tr>
+                <tr><td><code>love_date</code></td><td>恋爱开始日期</td><td>2022-10-12</td></tr>
+                <tr><td><code>note_ch / note_en</code></td><td>自定义金句（留空则自动获取）</td><td>''</td></tr>
+            </table>
+        </div>
+
+        <div class="card">
+            <h3>📨 微信模板消息内容</h3>
+            <p style="margin-bottom:12px;color:var(--text-muted);">在测试号"模板消息接口"中添加以下模板：</p>
+            <div class="template-preview">
+<span class="tpl-var">{{date.DATA}}</span>
+地区：<span class="tpl-var">{{region.DATA}}</span>
+天气：<span class="tpl-var">{{weather.DATA}}</span>
+气温：<span class="tpl-var">{{temp.DATA}}</span>
+风向：<span class="tpl-var">{{wind_dir.DATA}}</span>
+今天是我们恋爱的第<span class="tpl-var">{{love_day.DATA}}</span>天
+<span class="tpl-var">{{birthday1.DATA}}</span>
+<span class="tpl-var">{{birthday2.DATA}}</span>
+<span class="tpl-var">{{note_ch.DATA}} {{note_en.DATA}} {{chp.DATA}}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 代码示例 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">💻</span>config.php 完整配置示例</h2>
+        <div class="code-block">
+<span class="comment">/** 微信公众号信息配置 */</span>
+<span class="var">$WXconfig</span> = <span class="func">array</span>(
+    <span class="string">'app_id'</span>      => <span class="string">'wx1234567890abcdef'</span>,   <span class="comment">// 公众号appId</span>
+    <span class="string">'app_secret'</span>  => <span class="string">'abcd1234efgh5678ijkl'</span>, <span class="comment">// 公众号appSecret</span>
+    <span class="string">'template_id'</span> => <span class="string">'AbCdEfGhIjKlMnOpQrStUvWx'</span>, <span class="comment">// 模板消息id</span>
+    <span class="string">'user'</span>        => <span class="func">array</span>(<span class="string">'oABCD123456...'</span>, <span class="string">'oEFGH789012...'</span>), <span class="comment">// 接收者OpenID</span>
+);
+
+<span class="comment">/** 个人信息配置 */</span>
+<span class="var">$INFOconfig</span> = <span class="func">array</span>(
+    <span class="string">'region'</span>    => <span class="string">'武汉'</span>,                   <span class="comment">// 天气城市</span>
+    <span class="string">'birthday1'</span> => <span class="func">array</span>(<span class="string">'name'</span>=><span class="string">'菁菁'</span>, <span class="string">'birthday'</span>=><span class="string">'2000-01-01'</span>),
+    <span class="string">'birthday2'</span> => <span class="func">array</span>(<span class="string">'name'</span>=><span class="string">'阿羡'</span>, <span class="string">'birthday'</span>=><span class="string">'2000-05-20'</span>),
+    <span class="string">'love_date'</span> => <span class="string">'2022-10-12'</span>,            <span class="comment">// 恋爱开始日期</span>
+    <span class="string">'note_ch'</span>   => <span class="string">''</span>,                      <span class="comment">// 留空自动获取每日金句</span>
+    <span class="string">'note_en'</span>   => <span class="string">''</span>,
+);
+        </div>
+    </div>
+
+    <!-- 部署 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">☁️</span>部署与定时推送</h2>
+        <div class="card">
+            <h3>服务器要求</h3>
+            <p>PHP 7.0+，开启 <code>curl</code> 扩展，<code>allow_url_fopen = On</code></p>
+        </div>
+        <div class="card">
+            <h3>Linux 服务器 Cron 定时任务</h3>
+            <p style="margin-bottom: 10px;">每天早 7:30 自动推送：</p>
+            <div class="code-block">30 7 * * * /usr/bin/php /www/wwwroot/weatherpush/index.php >> /tmp/weatherpush.log 2>&amp;1</div>
+        </div>
+        <div class="card">
+            <h3>Windows 服务器计划任务</h3>
+            <ol style="padding-left:20px;color:var(--text-muted);">
+                <li>打开"任务计划程序" → 创建基本任务</li>
+                <li>触发器：每天 07:30</li>
+                <li>操作：启动程序 → <code>curl.exe</code> → 参数：<code>http://你的域名/index.php</code></li>
+                <li>或者直接用 <code>php.exe</code> 执行：<code>C:\php\php.exe C:\weatherpush\index.php</code></li>
+            </ol>
+        </div>
+    </div>
+
+    <!-- 多人推送版 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">👥</span>多人推送增强版（many/）</h2>
+        <div class="card">
+            <h3>额外功能</h3>
+            <ul style="padding-left:20px;color:var(--text-muted);line-height:2.2;">
+                <li>🌟 <strong>星座运势</strong> — 每日星座爱情指数、幸运色、幸运数字、贵人星座</li>
+                <li>👥 <strong>多人独立推送</strong> — 每个用户定制不同地区天气</li>
+                <li>📊 <strong>推送天数统计</strong> — 记录已推送天数</li>
+                <li>📅 <strong>7天天气预报</strong> — 不是仅当天，而是近一周天气</li>
+                <li>🎨 <strong>彩色昵称</strong> — 推送中随机颜色显示</li>
+            </ul>
+            <div class="info-box tip" style="margin-top:12px;">
+                <strong>📂</strong> 多人版文件位于 <code>many/</code> 目录，配置方式类似，支持更多自定义项。
+            </div>
+        </div>
+    </div>
+
+    <!-- 项目结构 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">📁</span>项目结构</h2>
+        <div class="code-block">
+weatherpush-main/
+├── <span class="key">index.php</span>          <span class="comment"># 主入口 — 单次推送执行</span>
+├── <span class="key">config.php</span>         <span class="comment"># 配置文件 — 公众号凭证 & 个人信息</span>
+├── <span class="key">function.php</span>       <span class="comment"># 函数库 — 农历、节气、工具函数</span>
+├── <span class="key">README.md</span>          <span class="comment"># 项目说明</span>
+├── <span class="key">使用说明.html</span>       <span class="comment"># 本页面</span>
+└── <span class="key">many/</span>               <span class="comment"># 多人推送增强版</span>
+    ├── php/              <span class="comment"># 后端 PHP 文件</span>
+    ├── js/               <span class="comment"># 前端 JS</span>
+    ├── index.html        <span class="comment"># 前端页面</span>
+    ├── style.css         <span class="comment"># 样式表</span>
+    └── 模板.php          <span class="comment"># 模板文件</span>
+        </div>
+    </div>
+
+    <!-- 常见问题 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">❓</span>常见问题</h2>
+        <div class="card">
+            <h3>Q: 推送后微信收不到消息？</h3>
+            <p style="color:var(--text-muted);">检查：1) 用户是否已关注测试号；2) OpenID 是否正确；3) 模板消息是否开启；4) access_token 是否获取成功（查看 index.php 返回的 JSON）。</p>
+        </div>
+        <div class="card">
+            <h3>Q: 天气数据获取失败？</h3>
+            <p style="color:var(--text-muted);">检查 <code>config.php</code> 中的 <code>region</code> 城市名称是否正确（支持中英文城市名），确保服务器能访问外部 API。</p>
+        </div>
+        <div class="card">
+            <h3>Q: 如何修改推送时间？</h3>
+            <p style="color:var(--text-muted);">修改定时任务的执行时间即可。例如 cron 中 <code>30 7 * * *</code> 表示每天 7:30。</p>
+        </div>
+    </div>
+
+    <!-- 接入微信公众号流程图 -->
+    <div class="section">
+        <h2 class="section-title"><span class="icon">🔄</span>工作流程</h2>
+        <div class="card" style="text-align:center;padding:40px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:12px;font-size:0.92em;">
+                <span style="background:#f1f5f9;padding:10px 18px;border-radius:8px;">📝 配置<br>config.php</span>
+                <span style="color:var(--primary);font-size:1.5em;">→</span>
+                <span style="background:#f1f5f9;padding:10px 18px;border-radius:8px;">⏰ 定时任务<br>触发</span>
+                <span style="color:var(--primary);font-size:1.5em;">→</span>
+                <span style="background:#f1f5f9;padding:10px 18px;border-radius:8px;">🔑 获取<br>access_token</span>
+                <span style="color:var(--primary);font-size:1.5em;">→</span>
+                <span style="background:#f1f5f9;padding:10px 18px;border-radius:8px;">🌤️ 获取<br>天气数据</span>
+                <span style="color:var(--primary);font-size:1.5em;">→</span>
+                <span style="background:#f1f5f9;padding:10px 18px;border-radius:8px;">📨 组装模板<br>消息</span>
+                <span style="color:var(--primary);font-size:1.5em;">→</span>
+                <span style="background:var(--primary);color:#fff;padding:10px 18px;border-radius:8px;">✅ 推送到<br>微信用户</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Footer -->
+<div class="footer">
+    WeatherPush · 微信早安天气推送系统 · Made with ❤️
+</div>
+
+<script>
+    // Tab switching (reserved for future multi-version switching)
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            const group = btn.parentElement;
+            const target = btn.dataset.tab;
+            group.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            const section = btn.closest('.card') || btn.closest('.section');
+            section.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            section.querySelector(`[data-content="${target}"]`).classList.add('active');
+        });
+    });
+</script>
+
+</body>
+</html>

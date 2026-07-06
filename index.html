@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>WeatherPush - 微信早安天气推送</title>
+    <style>
+        :root {
+            --primary: #75c473;
+            --primary-dark: #5da95b;
+            --primary-light: #e8f7e7;
+            --bg: #f0f5f0;
+            --card: #ffffff;
+            --text: #2d3748;
+            --text-muted: #718096;
+            --border: #e2e8f0;
+            --success: #48bb78;
+            --danger: #f56565;
+            --radius: 16px;
+            --shadow: 0 2px 12px rgba(0,0,0,0.06);
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            background: var(--bg); color: var(--text); min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #75c473 0%, #5da95b 50%, #48a146 100%);
+            color: #fff; padding: 28px 24px 36px; text-align: center; position: relative; overflow: hidden;
+        }
+        .header::after {
+            content: ''; position: absolute; top: -60%; right: -20%;
+            width: 300px; height: 300px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+        .header h1 { font-size: 1.8em; font-weight: 700; position: relative; z-index: 1; }
+        .header .subtitle { font-size: 0.9em; opacity: 0.85; margin-top: 6px; position: relative; z-index: 1; }
+
+        .container { max-width: 900px; margin: -24px auto 40px; padding: 0 20px; position: relative; z-index: 2; }
+
+        /* Tab layout */
+        .tab-nav {
+            display: flex; gap: 6px; margin-bottom: 18px;
+            background: var(--card); padding: 8px;
+            border-radius: 14px; box-shadow: var(--shadow); border: 1px solid var(--border);
+            position: sticky; top: 10px; z-index: 10;
+        }
+        .tab-nav button {
+            flex: 1; padding: 10px 14px; border: none; background: transparent;
+            border-radius: 10px; cursor: pointer; font-weight: 600;
+            color: var(--text-muted); transition: all 0.2s; font-size: 0.9em;
+        }
+        .tab-nav button:hover { background: var(--primary-light); color: var(--primary-dark); }
+        .tab-nav button.active {
+            background: var(--primary); color: #fff;
+            box-shadow: 0 2px 8px rgba(117,196,115,0.35);
+        }
+        .tab-panel { display: none; animation: fadeIn 0.28s ease; }
+        .tab-panel.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px);} to { opacity: 1; transform: translateY(0);} }
+
+        .card {
+            background: var(--card); border-radius: var(--radius); padding: 24px;
+            margin-bottom: 18px; box-shadow: var(--shadow); border: 1px solid var(--border);
+        }
+        .card-header {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 18px;
+            padding-bottom: 14px; border-bottom: 1px solid var(--border);
+        }
+        .card-header .icon {
+            width: 38px; height: 38px; background: var(--primary-light);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 1.2em;
+        }
+        .card-header h3 { font-size: 1.1em; font-weight: 600; }
+        .card-header .badge {
+            margin-left: auto; font-size: 0.78em; padding: 4px 12px; border-radius: 20px;
+            background: var(--primary-light); color: var(--primary-dark); font-weight: 600;
+        }
+
+        .panel-scroll { max-height: calc(100vh - 210px); overflow-y: auto; padding-right: 4px; }
+
+        /* Form */
+        .form-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+        .form-group { flex: 1; min-width: 140px; }
+        .form-group label { display: block; font-size: 0.82em; color: var(--text-muted); margin-bottom: 4px; font-weight: 600; }
+        .form-group input, .form-group select {
+            width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-size: 0.93em; transition: border-color 0.2s; outline: none; background: var(--bg);
+        }
+        .form-group input:focus, .form-group select:focus { border-color: var(--primary); background: #fff; }
+
+        /* Buttons */
+        .btn {
+            padding: 10px 18px; border: none; border-radius: 10px; cursor: pointer;
+            font-size: 0.9em; font-weight: 600; transition: all 0.15s;
+        }
+        .btn-sm { padding: 6px 14px; font-size: 0.82em; border-radius: 8px; }
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: #fff; color: var(--primary); border: 1.5px solid var(--primary); }
+        .btn-outline:hover { background: var(--primary-light); }
+        .btn-danger { background: #fff; color: var(--danger); border: 1.5px solid #fed7d7; }
+        .btn-danger:hover { background: #fff5f5; }
+
+        .btn-push {
+            width: 100%; padding: 16px 24px; font-size: 1.15em; font-weight: 700;
+            border: none; border-radius: 12px; cursor: pointer; color: #fff;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            box-shadow: 0 4px 16px rgba(117,196,115,0.35); transition: all 0.2s;
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+        }
+        .btn-push:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(117,196,115,0.45); }
+        .btn-push:disabled { opacity: 0.65; cursor: not-allowed; transform: none; }
+        .btn-push .spinner {
+            display: none; width: 20px; height: 20px;
+            border: 2.5px solid rgba(255,255,255,0.3); border-top-color: #fff;
+            border-radius: 50%; animation: spin 0.6s linear infinite;
+        }
+        .btn-push.loading .spinner { display: block; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .quick-actions { display: flex; gap: 12px; justify-content: center; margin-top: 16px; flex-wrap: wrap; }
+
+        /* User card */
+        .user-card {
+            background: var(--bg); border-radius: 12px; padding: 18px; margin-bottom: 12px;
+            border: 1px solid transparent; transition: border-color 0.2s;
+            position: relative;
+        }
+        .user-card:hover { border-color: var(--primary); }
+        .user-card .user-index {
+            position: absolute; top: -8px; left: 12px;
+            background: var(--primary); color: #fff; font-size: 0.75em; font-weight: 700;
+            padding: 2px 10px; border-radius: 10px;
+        }
+        .user-card .user-actions { display: flex; gap: 8px; margin-top: 10px; justify-content: flex-end; }
+
+        /* Result */
+        .result-area {
+            display: none; border-radius: 12px; padding: 20px 24px; margin-top: 16px;
+            animation: slideUp 0.3s ease;
+        }
+        .result-area.show { display: block; }
+        .result-area.success { background: #f0fff4; border: 1px solid #c6f6d5; color: #22543d; }
+        .result-area.error { background: #fff5f5; border: 1px solid #fed7d7; color: #742a2a; }
+        .result-area .result-icon { font-size: 2em; margin-bottom: 8px; }
+        .result-area .result-title { font-weight: 700; font-size: 1.1em; margin-bottom: 6px; }
+        .result-area .result-msg { font-size: 0.93em; opacity: 0.85; }
+        .result-area .result-json {
+            margin-top: 12px; background: rgba(0,0,0,0.05); border-radius: 8px;
+            padding: 12px 16px; font-family: monospace; font-size: 0.85em;
+            white-space: pre-wrap; word-break: break-all; max-height: 200px; overflow-y: auto;
+        }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Timer */
+        .timer-box { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; align-items: start; }
+        .timer-card {
+            background: linear-gradient(135deg, #fff 0%, #f8faf8 100%);
+            border: 1px solid var(--border); border-radius: 16px; padding: 18px; box-shadow: var(--shadow);
+        }
+        .timer-card .timer-name { font-size: 1.1em; font-weight: 700; text-align: center; margin-bottom: 14px; color: var(--text); }
+        .timer-row { display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: 12px; margin-bottom: 10px; }
+        .timer-row:last-child { margin-bottom: 0; }
+        .timer-row.love { background: #fff0f3; border: 1px solid #fed7e2; }
+        .timer-row.birthday { background: #fff8e1; border: 1px solid #fde68a; }
+        .timer-row .timer-icon { font-size: 1.8em; line-height: 1; }
+        .timer-row .timer-info { flex: 1; }
+        .timer-row .timer-val { font-size: 1.8em; font-weight: 800; color: var(--primary); line-height: 1; }
+        .timer-row .timer-label { font-size: 0.8em; color: var(--text-muted); margin-top: 4px; }
+        .timer-row .timer-date { font-size: 0.75em; color: var(--text-muted); margin-top: 2px; }
+
+        /* Preview */
+        .overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+        .overview-card {
+            background: var(--card); border-radius: 14px; padding: 18px;
+            box-shadow: var(--shadow); border: 1px solid var(--border);
+        }
+        .preview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+        .preview-card {
+            background: var(--bg); border-radius: 12px; padding: 16px; border: 1px solid var(--border);
+            transition: border-color 0.2s;
+        }
+        .preview-card:hover { border-color: var(--primary); }
+        .preview-card .preview-title { font-size: 0.85em; color: var(--text-muted); margin-bottom: 8px; font-weight: 600; }
+        .preview-card .preview-value { font-size: 1.1em; font-weight: 700; color: var(--text); }
+        .preview-card .preview-sub { font-size: 0.82em; color: var(--text-muted); margin-top: 4px; }
+        .preview-card .preview-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+        .preview-tags span {
+            font-size: 0.78em; padding: 3px 10px; border-radius: 12px;
+            background: var(--primary-light); color: var(--primary-dark); font-weight: 600;
+        }
+        .preview-tags .preview-tag { cursor: help; background: #fff8e1; color: #d97706; }
+
+        .api-status {
+            display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px;
+        }
+        .api-status.ok { background: #48bb78; }
+        .api-status.fail { background: #f56565; }
+        .api-status.loading { background: #ecc94b; animation: pulse 1s ease infinite; }
+        @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+        /* Template selector */
+        .template-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; }
+        .template-left { display: flex; flex-direction: column; gap: 8px; }
+        .template-meta { font-size: 0.8em; color: var(--text-muted); }
+        .template-right {
+            background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+            padding: 14px; min-height: 120px;
+        }
+        .template-preview-title { font-size: 0.85em; font-weight: 600; color: var(--text-muted); margin-bottom: 8px; }
+        .template-preview-content {
+            white-space: pre-wrap; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+            font-size: 0.88em; line-height: 1.6; color: var(--text);
+        }
+        .template-preview-content .var { color: var(--primary-dark); background: var(--primary-light); padding: 0 4px; border-radius: 4px; font-weight: 600; }
+        @media (max-width: 600px) {
+            .template-layout { grid-template-columns: 1fr; }
+            .template-right { min-height: 80px; }
+        }
+
+        /* History */
+        .history-list { max-height: 320px; overflow-y: auto; }
+        .history-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid var(--border); gap: 8px;
+        }
+        .history-item:last-child { border-bottom: none; }
+        .h-time { font-size: 0.82em; color: var(--text-muted); white-space: nowrap; }
+        .h-user { font-size: 0.82em; font-weight: 600; }
+        .h-status {
+            font-size: 0.82em; font-weight: 600; padding: 3px 10px; border-radius: 20px; white-space: nowrap;
+        }
+        .h-status.ok { background: #f0fff4; color: #22543d; }
+        .h-status.fail { background: #fff5f5; color: #742a2a; }
+
+        /* Toast */
+        .toast {
+            position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+            z-index: 9999; padding: 12px 24px; border-radius: 10px;
+            font-size: 0.93em; font-weight: 600; color: #fff;
+            opacity: 0; transition: opacity 0.3s; pointer-events: none;
+        }
+        .toast.show { opacity: 1; }
+        .toast.info { background: #4299e1; }
+        .toast.success { background: #48bb78; }
+        .toast.error { background: #f56565; }
+
+        .footer { text-align: center; padding: 20px; color: var(--text-muted); font-size: 0.85em; }
+
+        @media (max-width: 600px) {
+            .header h1 { font-size: 1.5em; }
+            .container { padding: 0 12px; margin-top: -20px; }
+            .card { padding: 16px; }
+            .tab-nav button { font-size: 0.8em; padding: 8px 10px; }
+            .form-group label { font-size: 0.78em; }
+            .form-group input { padding: 8px 10px; font-size: 0.88em; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h1>🌤️ WeatherPush</h1>
+    <p class="subtitle">微信早安天气推送 · 多人版本</p>
+</div>
+
+<div class="container">
+
+    <!-- Tab 导航 -->
+    <div class="tab-nav">
+        <button class="active" onclick="switchTab('tab-home', this)">🏠 首页</button>
+        <button onclick="switchTab('tab-config', this)">⚙️ 配置</button>
+        <button onclick="switchTab('tab-push', this)">📨 推送</button>
+        <button onclick="switchTab('tab-history', this)">📜 历史</button>
+    </div>
+
+    <!-- 首页：概览 + 计时 + 预览 -->
+    <div id="tab-home" class="tab-panel active">
+        <div class="panel-scroll">
+            <div class="overview-grid">
+                <div class="overview-card">
+                    <div class="card-header">
+                        <span class="icon">⏱️</span>
+                        <h3>计时看板</h3>
+                        <span class="badge" id="user-count-badge-home">1 人</span>
+                    </div>
+                    <div class="timer-box" id="timer-box">
+                        <div style="color:var(--text-muted);">请先配置推送人员</div>
+                    </div>
+                </div>
+
+                <div class="overview-card">
+                    <div class="card-header">
+                        <span class="icon">📊</span>
+                        <h3>推送数据预览</h3>
+                        <button class="btn btn-outline btn-sm" onclick="fetchPreview(0)">🔄 刷新</button>
+                    </div>
+                    <div class="preview-grid" id="preview-grid">
+                        <div style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:16px;">点击"刷新"加载天气与星座数据</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="text-align:center;margin-top:18px;">
+                <button class="btn-push" id="btn-push-all-home" onclick="switchTab('tab-push', document.querySelectorAll('.tab-nav button')[2]); doPushAll();">
+                    <span class="spinner"></span>
+                    <span class="btn-text">📨 全部推送到微信</span>
+                </button>
+                <div class="quick-actions">
+                    <button class="btn btn-outline btn-sm" onclick="saveConfig()">💾 保存配置</button>
+                    <button class="btn btn-outline btn-sm" onclick="resetConfig()" style="color:#e53e3e;border-color:#e53e3e;">🗑 重置全部</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 配置：公众号 + 人员 -->
+    <div id="tab-config" class="tab-panel">
+        <div class="panel-scroll">
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">⚙️</span>
+                    <h3>公众号配置</h3>
+                    <span class="badge">必填</span>
+                </div>
+                <div class="template-layout">
+                    <div class="template-left">
+                        <div class="form-group">
+                            <label>模板选择</label>
+                            <select id="cfg-template" onchange="onTemplateChange(this.value)"></select>
+                        </div>
+                        <div class="template-meta">
+                            <span id="template-id-display" style="font-family:monospace;font-size:0.82em;color:var(--text-muted);"></span>
+                        </div>
+                    </div>
+                    <div class="template-right">
+                        <div class="template-preview-title">📄 模板样式预览</div>
+                        <div class="template-preview-content" id="template-preview"></div>
+                    </div>
+                </div>
+                <div class="form-row" style="margin-top:12px;">
+                    <div class="form-group" style="flex:1;">
+                        <label>API 服务器地址 <span id="api-dot" class="api-status loading"></span></label>
+                        <input type="text" id="cfg-api" placeholder="https://api.shwgij.com" style="font-family:monospace;font-size:0.85em;">
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">👥</span>
+                    <h3>推送人员配置</h3>
+                    <span class="badge" id="user-count-badge">1 人</span>
+                    <button class="btn btn-outline btn-sm" onclick="addUser()" style="margin-left:8px;">+ 添加</button>
+                </div>
+                <div id="user-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 推送：一键推送 + 结果 -->
+    <div id="tab-push" class="tab-panel">
+        <div class="panel-scroll">
+            <div class="card" style="text-align:center;">
+                <div class="card-header" style="justify-content:center;border-bottom:none;padding-bottom:0;">
+                    <span class="icon">📨</span>
+                    <h3>一键推送</h3>
+                </div>
+                <p style="color:var(--text-muted);font-size:0.9em;margin:8px 0 20px;">向所有已配置人员发送微信模板消息</p>
+                <button class="btn-push" id="btn-push-all" onclick="doPushAll()">
+                    <span class="spinner"></span>
+                    <span class="btn-text">📨 全部推送到微信</span>
+                </button>
+                <div class="result-area" id="result-area"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 历史：推送记录 -->
+    <div id="tab-history" class="tab-panel">
+        <div class="panel-scroll">
+            <div class="card">
+                <div class="card-header">
+                    <span class="icon">📜</span>
+                    <h3>推送历史</h3>
+                    <button class="btn btn-danger btn-sm" onclick="clearHistory()">🗑 清空历史</button>
+                </div>
+                <div class="history-list" id="history-list">
+                    <div style="text-align:center;color:var(--text-muted);padding:20px;">暂无推送记录</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="footer">WeatherPush · PHP + 微信公众号模板消息</div>
+
+<script>
+// ==================== 默认配置 ====================
+const DEFAULT_API = 'http://your-server-ip';
+
+const DEFAULT_WX = {
+    api_base: DEFAULT_API
+};
+
+const DEFAULT_USERS = [{
+    name: '你的名字',
+    lover: '恋人名字',
+    birthday: '2000-01-01',
+    region: 'your_city',
+    love_date: '2020-01-01',
+    userId: 'your_openid',
+    template_id: ''
+}];
+
+let users = [];
+let wxConfig = {};
+let apiBase = DEFAULT_API;
+let templates = {};
+let selectedTemplateId = '';
+
+// ==================== 页面初始化 ====================
+async function init() {
+    await loadConfig();
+    renderUsers();
+    updateTimers();
+    renderHistory();
+    document.getElementById('cfg-api').addEventListener('input', () => {
+        apiBase = document.getElementById('cfg-api').value || DEFAULT_API;
+        wxConfig.api_base = apiBase;
+    });
+    setInterval(updateTimers, 60000);
+    setTimeout(checkApiStatus, 500);
+}
+
+// ==================== Tab 切换 ====================
+function switchTab(id, btn) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.tab-nav button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+}
+
+// ==================== 配置存取 ====================
+function resetConfig() {
+    if (!confirm('确定要清除所有配置吗？此操作不可恢复！')) return;
+    localStorage.removeItem('wxpush_config');
+    localStorage.removeItem('wxpush_history');
+    location.reload();
+}
+
+async function loadConfig() {
+    try {
+        const resp = await fetch('get-config.php', { cache: 'no-store' });
+        const data = await resp.json();
+        wxConfig = data.wx || { ...DEFAULT_WX };
+        templates = data.templates || {};
+    } catch (e) {
+        wxConfig = { ...DEFAULT_WX };
+        templates = {};
+    }
+
+    selectedTemplateId = findTemplateKeyById(wxConfig.template_id) || Object.keys(templates)[0] || '';
+
+    const raw = localStorage.getItem('wxpush_config');
+    if (raw) {
+        const data = JSON.parse(raw);
+        users = data.users || [...DEFAULT_USERS];
+        if (data.wx) {
+            if (data.wx.api_base) wxConfig.api_base = data.wx.api_base;
+            if (data.wx.selectedTemplateId && templates[data.wx.selectedTemplateId]) {
+                selectedTemplateId = data.wx.selectedTemplateId;
+            }
+        }
+    } else {
+        users = [...DEFAULT_USERS];
+    }
+    apiBase = wxConfig.api_base || DEFAULT_API;
+
+    renderTemplates();
+    document.getElementById('cfg-api').value = apiBase;
+}
+
+function findTemplateKeyById(id) {
+    for (const key in templates) {
+        if (templates[key].id === id) return key;
+    }
+    return '';
+}
+
+function renderTemplates() {
+    const select = document.getElementById('cfg-template');
+    select.innerHTML = '';
+    for (const key in templates) {
+        const tpl = templates[key];
+        const opt = document.createElement('option');
+        opt.value = key;
+        opt.textContent = tpl.name || key;
+        if (key === selectedTemplateId) opt.selected = true;
+        select.appendChild(opt);
+    }
+    renderTemplatePreview(selectedTemplateId);
+}
+
+function onTemplateChange(key) {
+    selectedTemplateId = key;
+    renderTemplatePreview(key);
+    saveConfig();
+}
+
+function renderTemplatePreview(key) {
+    const tpl = templates[key];
+    if (!tpl) {
+        document.getElementById('template-preview').innerHTML = '未选择模板';
+        document.getElementById('template-id-display').textContent = '';
+        return;
+    }
+    document.getElementById('template-id-display').textContent = '模板ID: ' + (tpl.id || '');
+    const html = (tpl.content || '').replace(/\{\{([^{}]+)\.DATA\}\}/g, '<span class="var">{{$1.DATA}}</span>');
+    document.getElementById('template-preview').innerHTML = html;
+}
+
+function saveConfig() {
+    const data = { wx: { api_base: wxConfig.api_base, selectedTemplateId: selectedTemplateId }, users: users };
+    localStorage.setItem('wxpush_config', JSON.stringify(data));
+    showToast('配置已保存到浏览器', 'success');
+}
+
+// ==================== API 状态检查 ====================
+async function checkApiStatus() {
+    const dot = document.getElementById('api-dot');
+    dot.className = 'api-status loading';
+    try {
+        const resp = await fetch(apiBase + '/api/love-api.php', { signal: AbortSignal.timeout(5000) });
+        if (resp.ok) {
+            dot.className = 'api-status ok';
+            dot.title = 'API 服务器连接正常';
+        } else {
+            dot.className = 'api-status fail';
+            dot.title = 'API 服务器返回错误';
+        }
+    } catch (e) {
+        dot.className = 'api-status fail';
+        dot.title = '无法连接 API 服务器: ' + e.message;
+    }
+}
+
+// ==================== 数据预览 ====================
+async function fetchPreview(userIdx) {
+    const user = users[userIdx] || users[0];
+    const grid = document.getElementById('preview-grid');
+    grid.innerHTML = '<div style="color:var(--text-muted);grid-column:1/-1;text-align:center;padding:16px;">⏳ 正在加载数据...</div>';
+
+    const name    = user.name || '未命名';
+    const loverName = user.lover || 'Ta';
+    const region  = user.region || '武汉';
+    const birth   = user.birthday || '2000-01-01';
+    const love    = user.love_date || '';
+    const astroCN = getConstellation(birth);
+
+    const results = {};
+
+    const t = Date.now();
+    const tasks = [
+        fetch(apiBase + '/api/weather-api.php?city=' + encodeURIComponent(region) + '&type=7&_t=' + t)
+            .then(r => r.json()).then(d => { results.weather = d; }).catch(e => { results.weather = null; results.wErr = e.message; }),
+        fetch(apiBase + '/api/constellation-api.php?astro=' + encodeURIComponent(astroCN) + '&_t=' + t)
+            .then(r => r.json()).then(d => { results.star = d; }).catch(e => { results.star = null; results.sErr = e.message; }),
+        fetch(apiBase + '/api/love-api.php?_t=' + t)
+            .then(r => r.text()).then(d => { results.love = d; }).catch(() => { results.love = ''; }),
+        fetch(apiBase + '/api/chp-api.php?_t=' + t)
+            .then(r => r.text()).then(d => { results.chp = d; }).catch(() => { results.chp = ''; }),
+    ];
+    await Promise.allSettled(tasks);
+
+    let weatherHtml = '';
+    if (results.weather && results.weather.newslist && results.weather.newslist.length > 0) {
+        const w = results.weather.newslist;
+        const today = w[0];
+        const actualRegion = results.weather.region || region;
+        const regionNote = actualRegion !== region ? `<span class="preview-tag" title="原始区域：${region}">已切换至 ${actualRegion}</span>` : '';
+        weatherHtml = `
+            <div class="preview-card">
+                <div class="preview-title">🌡 ${actualRegion} 天气</div>
+                <div class="preview-value">${today.weather || '--'} ${today.real ? today.real + '°' : ''}</div>
+                <div class="preview-sub">${today.lowest || '?'}° ~ ${today.highest || '?'}°  ${today.wind || ''}</div>
+                <div class="preview-tags">
+                    ${regionNote}
+                    ${w.slice(0,5).map((d,i) => `<span>${d.week||'D'+(i+1)}: ${d.weather||'--'} ${d.lowest||''}~${d.highest||''}°</span>`).join('')}
+                </div>
+            </div>`;
+    } else {
+        weatherHtml = `<div class="preview-card"><div class="preview-title">🌡 ${region} 天气</div><div class="preview-sub" style="color:#e53e3e;">⚠ ${results.wErr || 'API 请求失败'}</div></div>`;
+    }
+
+    let starHtml = '';
+    if (results.star && results.star.newslist && results.star.newslist.length >= 9) {
+        const s = results.star.newslist;
+        starHtml = `
+            <div class="preview-card">
+                <div class="preview-title">✨ ${astroCN} 今日运势</div>
+                <div class="preview-value">${s[0].content || ''}</div>
+                <div class="preview-sub" style="margin-top:6px;">💕 ${s[1].content || ''}</div>
+                <div class="preview-tags">
+                    <span>🎨 ${s[5].content || '--'}</span>
+                    <span>🔢 ${s[6].content || '--'}</span>
+                    <span>🌟 贵人: ${s[7].content || '--'}</span>
+                </div>
+                <div class="preview-sub" style="margin-top:6px;">💬 ${s[8].content || ''}</div>
+            </div>`;
+    } else {
+        starHtml = `<div class="preview-card"><div class="preview-title">✨ ${astroCN} 运势</div><div class="preview-sub" style="color:#e53e3e;">⚠ ${results.sErr || 'API 请求失败'}</div></div>`;
+    }
+
+    const quoteHtml = `
+        <div class="preview-card">
+            <div class="preview-title">📝 每日金句 & 彩虹屁</div>
+            <div class="preview-sub">💌 ${results.love || '（未获取到）'}</div>
+            <div class="preview-sub" style="margin-top:4px;">🌈 ${results.chp || '（未获取到）'}</div>`;
+    let loveHtml = '';
+    if (love) {
+        const loveDays = Math.floor((Date.now() - new Date(love).getTime()) / 86400000);
+        loveHtml = `
+            <div class="preview-value" style="margin-top:8px;">💕 ${loveDays} 天</div>
+            <div class="preview-sub">和 ${loverName} 的恋爱纪念日：${love}</div>`;
+    }
+    loveHtml += `</div>`;
+
+    grid.innerHTML = weatherHtml + starHtml + quoteHtml + loveHtml;
+}
+
+function getConstellation(birthday) {
+    const parts = birthday.split('-');
+    const m = parseInt(parts[1]);
+    const d = parseInt(parts[2]);
+    const dates = [20,19,21,20,21,22,23,23,23,24,22,22];
+    const signs = ['水瓶座','双鱼座','白羊座','金牛座','双子座','巨蟹座','狮子座','处女座','天秤座','天蝎座','射手座','摩羯座'];
+    return d >= dates[m-1] ? signs[m-1] : signs[(m-2+12)%12];
+}
+
+// ==================== 用户管理 ====================
+function addUser() {
+    users.push({ name: '', lover: '', birthday: '', region: '武汉', love_date: '', userId: '', template_id: '' });
+    renderUsers();
+    saveConfig();
+    scrollToBottom();
+}
+
+function removeUser(index) {
+    if (users.length <= 1) { showToast('至少保留一个推送人员', 'info'); return; }
+    users.splice(index, 1);
+    renderUsers();
+    saveConfig();
+    updateTimers();
+}
+
+function renderUsers() {
+    const list = document.getElementById('user-list');
+    const badge = document.getElementById('user-count-badge');
+    const badgeHome = document.getElementById('user-count-badge-home');
+    const countText = users.length + ' 人';
+    if (badge) badge.textContent = countText;
+    if (badgeHome) badgeHome.textContent = countText;
+
+    list.innerHTML = users.map((u, i) => `
+        <div class="user-card">
+            <span class="user-index">#${i + 1}</span>
+            <div class="form-row" style="margin-top:4px;">
+                <div class="form-group" style="flex:1;">
+                    <label>你的名字</label>
+                    <input type="text" value="${esc(u.name)}" onchange="updateUser(${i},'name',this.value)" placeholder="昵称">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>恋人</label>
+                    <input type="text" value="${esc(u.lover)}" onchange="updateUser(${i},'lover',this.value)" placeholder="恋人昵称">
+                </div>
+                <div class="form-group" style="flex:1;">
+                    <label>生日</label>
+                    <input type="text" value="${esc(u.birthday)}" onchange="updateUser(${i},'birthday',this.value)" placeholder="2000-01-01">
+                </div>
+                <div class="form-group" style="flex:0.8;">
+                    <label>地区</label>
+                    <input type="text" value="${esc(u.region)}" onchange="updateUser(${i},'region',this.value)" placeholder="武汉">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group" style="flex:1;">
+                    <label>恋爱日期</label>
+                    <input type="text" value="${esc(u.love_date)}" onchange="updateUser(${i},'love_date',this.value)" placeholder="2020-02-20">
+                </div>
+                <div class="form-group" style="flex:1.5;">
+                    <label>微信 OpenID</label>
+                    <input type="text" value="${esc(u.userId)}" onchange="updateUser(${i},'userId',this.value)" placeholder="接收用户的OpenID">
+                </div>
+                <div class="form-group" style="flex:1.2;">
+                    <label>模板ID (留空用默认)</label>
+                    <input type="text" value="${esc(u.template_id)}" onchange="updateUser(${i},'template_id',this.value)" placeholder="留空则用公众号默认">
+                </div>
+            </div>
+            <div class="user-actions">
+                <button class="btn btn-primary btn-sm" onclick="doPushOne(${i})">📨 单独推送</button>
+                <button class="btn btn-danger btn-sm" onclick="removeUser(${i})">✕ 删除</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function updateUser(index, field, value) {
+    users[index][field] = value;
+    saveConfig();
+    if (field === 'love_date' || field === 'birthday') updateTimers();
+}
+
+function scrollToBottom() {
+    setTimeout(() => { window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); }, 100);
+}
+
+function esc(s) { return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// ==================== 计时 ====================
+function updateTimers() {
+    const box = document.getElementById('timer-box');
+    if (users.length === 0) {
+        box.innerHTML = '<div style="color:var(--text-muted);grid-column:1/-1;text-align:center;">请先配置推送人员</div>';
+        return;
+    }
+
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+    box.innerHTML = users.map((u, i) => {
+        let loveDays = '--', bdayDays = '--';
+        const loveDateStr = u.love_date || '';
+        const bdayStr = u.birthday || '';
+        const userName = u.name || '我';
+        const loverName = u.lover || 'Ta';
+
+        if (u.love_date) {
+            loveDays = Math.floor((now - new Date(u.love_date)) / (1000 * 60 * 60 * 24));
+        }
+        if (u.birthday) {
+            const parts = u.birthday.split('-');
+            let next = new Date(now.getFullYear(), parseInt(parts[1]) - 1, parseInt(parts[2]));
+            if (next < today) next.setFullYear(next.getFullYear() + 1);
+            bdayDays = Math.ceil((next - today) / (1000 * 60 * 60 * 24));
+        }
+
+        return `<div class="timer-card">
+            <div class="timer-name">${esc(userName)} ❤️ ${esc(loverName)}</div>
+            <div class="timer-row love">
+                <div class="timer-icon">💕</div>
+                <div class="timer-info">
+                    <div class="timer-val">${loveDays}</div>
+                    <div class="timer-label">和 ${esc(loverName)} 已经恋爱（天）</div>
+                    ${loveDateStr ? `<div class="timer-date">${loveDateStr}</div>` : ''}
+                </div>
+            </div>
+            <div class="timer-row birthday">
+                <div class="timer-icon">🎂</div>
+                <div class="timer-info">
+                    <div class="timer-val">${bdayDays}</div>
+                    <div class="timer-label">距离 ${esc(userName)} 生日还有（天）</div>
+                    ${bdayStr ? `<div class="timer-date">${bdayStr}</div>` : ''}
+                </div>
+            </div>
+        </div>`;
+    }).join('');
+}
+
+// ==================== 推送逻辑 ====================
+function buildPostData(user) {
+    const birthday1 = { name: user.name, lover: user.lover || '', birthday: user.birthday, region: user.region };
+    const userData = [
+        birthday1,
+        user.love_date,
+        user.note_ch || '',
+        user.note_en || '',
+        user.userId,
+        user.template_id || templates[selectedTemplateId]?.id || ''
+    ];
+
+    const form = new FormData();
+    form.append('json', JSON.stringify(userData));
+    form.append('sum', '0');
+    return form;
+}
+
+async function doPushOne(index) {
+    const user = users[index];
+    if (!user.userId) { showToast('请填写微信 OpenID', 'error'); return; }
+    if (!user.love_date) { showToast('请填写恋爱日期', 'error'); return; }
+    if (!user.birthday) { showToast('请填写生日', 'error'); return; }
+
+    switchTab('tab-push', document.querySelectorAll('.tab-nav button')[2]);
+    showToast('正在推送 ' + (user.name || ('#'+(index+1))) + '...', 'info');
+    try {
+        const resp = await fetch('index.php', { method: 'POST', body: buildPostData(user) });
+        const data = await resp.json();
+        showResult(data, user.name || ('用户'+(index+1)));
+        saveHistory(data, user);
+    } catch (e) {
+        showResult({ code: -1, msg: e.message }, user.name || ('用户'+(index+1)));
+        saveHistory({ code: -1, msg: e.message }, user);
+    }
+}
+
+async function doPushAll() {
+    if (users.length === 0) { showToast('请至少配置一个推送人员', 'error'); return; }
+
+    const btn = document.getElementById('btn-push-all');
+    btn.classList.add('loading'); btn.disabled = true;
+    const area = document.getElementById('result-area');
+    area.classList.remove('show');
+
+    let ok = 0, fail = 0;
+    const results = [];
+
+    for (let i = 0; i < users.length; i++) {
+        const user = users[i];
+        if (!user.userId) { fail++; results.push({ name: user.name||('#'+(i+1)), ok:false, msg:'未填写OpenID' }); continue; }
+        if (!user.love_date) { fail++; results.push({ name: user.name||('#'+(i+1)), ok:false, msg:'未填写恋爱日期' }); continue; }
+        if (!user.birthday) { fail++; results.push({ name: user.name||('#'+(i+1)), ok:false, msg:'未填写生日' }); continue; }
+        try {
+            const resp = await fetch('index.php', { method: 'POST', body: buildPostData(user) });
+            const data = await resp.json();
+            const success = data.code === 0 || data.code === '0';
+            if (success) ok++; else fail++;
+            results.push({ name: user.name||('#'+(i+1)), ok: success, msg: data.msg });
+            saveHistory(data, user);
+        } catch (e) {
+            fail++;
+            results.push({ name: user.name||('#'+(i+1)), ok: false, msg: e.message });
+            saveHistory({ code: -1, msg: e.message }, user);
+        }
+    }
+
+    btn.classList.remove('loading'); btn.disabled = false;
+
+    area.className = 'result-area show ' + (fail === 0 ? 'success' : (ok > 0 ? 'success' : 'error'));
+    area.innerHTML = `
+        <div class="result-icon">${fail === 0 ? '✅' : '⚠️'}</div>
+        <div class="result-title">推送完成：${ok} 成功 / ${fail} 失败 / 共 ${users.length} 人</div>
+        ${results.map(r => `<div class="result-msg" style="margin-top:4px;">${r.ok ? '✅' : '❌'} ${r.name}: ${r.msg}</div>`).join('')}
+    `;
+    showToast(`推送完成：${ok} 成功 / ${fail} 失败`, ok === users.length ? 'success' : 'info');
+}
+
+function showResult(data, name) {
+    const area = document.getElementById('result-area');
+    const isSuccess = data.code === 0 || data.code === '0' || data.code === 200;
+    area.className = 'result-area show ' + (isSuccess ? 'success' : 'error');
+    area.innerHTML = `
+        <div class="result-icon">${isSuccess ? '✅' : '❌'}</div>
+        <div class="result-title">${name} — ${isSuccess ? '推送成功！' : '推送失败'}</div>
+        <div class="result-msg">${data.msg || JSON.stringify(data)}</div>
+        <div class="result-json">${JSON.stringify(data, null, 2)}</div>
+    `;
+    showToast(isSuccess ? name + ' 已推送成功' : data.msg || '推送失败', isSuccess ? 'success' : 'error');
+}
+
+// ==================== 历史记录 ====================
+function saveHistory(data, user) {
+    const history = JSON.parse(localStorage.getItem('wxpush_history') || '[]');
+    history.unshift({
+        time: new Date().toLocaleString('zh-CN'),
+        user: user.name || user.userId || '--',
+        code: data.code,
+        msg: data.msg || JSON.stringify(data),
+        success: data.code === 0 || data.code === '0' || data.code === 200
+    });
+    if (history.length > 50) history.length = 50;
+    localStorage.setItem('wxpush_history', JSON.stringify(history));
+    renderHistory();
+}
+
+function renderHistory() {
+    const list = document.getElementById('history-list');
+    const history = JSON.parse(localStorage.getItem('wxpush_history') || '[]');
+    if (history.length === 0) {
+        list.innerHTML = '<div style="text-align:center;color:var(--text-muted);padding:20px;">暂无推送记录</div>';
+        return;
+    }
+    list.innerHTML = history.map(h => `
+        <div class="history-item">
+            <span class="h-time">${h.time}</span>
+            <span class="h-user">${esc(h.user)}</span>
+            <span class="h-status ${h.success ? 'ok' : 'fail'}">${h.success ? '✓ 成功' : '✗ 失败'}</span>
+            <span style="font-size:0.78em;color:var(--text-muted);max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(h.msg)}</span>
+        </div>
+    `).join('');
+}
+
+function clearHistory() {
+    localStorage.removeItem('wxpush_history');
+    renderHistory();
+    showToast('历史记录已清空', 'info');
+}
+
+// ==================== Toast ====================
+function showToast(msg, type) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.className = 'toast ' + (type || 'info') + ' show';
+    clearTimeout(toast._timer);
+    toast._timer = setTimeout(() => { toast.classList.remove('show'); }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', init);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>每日早安推送 · 功能介绍</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: #f5f7fa;
+    color: #333;
+    line-height: 1.8;
+    min-height: 100vh;
+  }
+
+  .hero {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: #fff;
+    padding: 72px 40px 64px;
+    text-align: center;
+    position: relative;
+  }
+  .hero::after {
+    content: ''; position: absolute; bottom: -34px; left: 0; right: 0;
+    height: 68px; background: #f5f7fa; border-radius: 50% 50% 0 0;
+  }
+  .hero h1 { font-size: 48px; letter-spacing: 6px; margin-bottom: 10px; }
+  .hero .sub { font-size: 20px; opacity: .9; }
+  .hero .desc { font-size: 15px; opacity: .72; margin-top: 16px; }
+
+  .wrap { max-width: 1200px; margin: 0 auto; padding: 0 40px 60px; }
+
+  .section { margin-top: 44px; }
+  .section h2 {
+    font-size: 26px; margin-bottom: 24px; padding-left: 16px;
+    border-left: 5px solid #667eea; line-height: 1.4;
+  }
+
+  .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .card {
+    background: #fff; border-radius: 16px; padding: 32px 24px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.06);
+    text-align: center; transition: transform .2s, box-shadow .2s;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow: 0 8px 28px rgba(0,0,0,.1); }
+  .card .icon {
+    width: 70px; height: 70px; margin: 0 auto 18px;
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-size: 32px; background: #f0f4ff;
+  }
+  .card:nth-child(2) .icon { background: #fff0f6; }
+  .card:nth-child(3) .icon { background: #f6ffed; }
+  .card:nth-child(4) .icon { background: #fff7e6; }
+  .card h3 { font-size: 19px; margin-bottom: 10px; }
+  .card p { font-size: 15px; color: #666; line-height: 1.8; }
+  .card .tags { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .card .tags span {
+    font-size: 13px; padding: 3px 12px; border-radius: 20px;
+    background: #f5f7fa; color: #667eea; font-weight: 500;
+  }
+
+  .flow {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; align-items: stretch;
+  }
+  .flow-item {
+    background: #fff; border-radius: 16px; padding: 28px 22px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.06); position: relative; text-align: center;
+  }
+  .flow-item .num {
+    width: 48px; height: 48px; line-height: 48px; border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2); color: #fff;
+    font-size: 22px; font-weight: 700; margin: 0 auto 14px;
+  }
+  .flow-item h4 { font-size: 17px; margin-bottom: 8px; }
+  .flow-item p { font-size: 14px; color: #666; line-height: 1.7; }
+  .flow-item .arrow {
+    position: absolute; top: 50%; right: -22px; transform: translateY(-50%);
+    width: 32px; height: 32px; color: #667eea; font-size: 24px; z-index: 2;
+  }
+  .flow-item:last-child .arrow { display: none; }
+
+  .features-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px;
+  }
+  .feature {
+    background: #fff; border-radius: 16px; padding: 28px 30px;
+    box-shadow: 0 2px 14px rgba(0,0,0,.06); display: flex; gap: 18px; align-items: flex-start;
+  }
+  .feature .icon { font-size: 30px; flex-shrink: 0; width: 56px; height: 56px; background: #f0f4ff; border-radius: 14px; display: flex; align-items: center; justify-content: center; }
+  .feature:nth-child(2) .icon { background: #fff0f6; }
+  .feature:nth-child(3) .icon { background: #f6ffed; }
+  .feature:nth-child(4) .icon { background: #fff7e6; }
+  .feature h4 { font-size: 18px; margin-bottom: 6px; }
+  .feature p { font-size: 15px; color: #666; line-height: 1.8; }
+
+  .footer {
+    text-align: center; color: #bbb; font-size: 14px;
+    padding: 50px 0 40px; margin-top: 30px;
+  }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <h1>🌤 每日早安推送</h1>
+  <p class="sub">关注公众号，每天早上自动收到专属天气、运势与暖心问候</p>
+  <p class="desc">功能介绍与工作流程</p>
+</div>
+
+<div class="wrap">
+
+  <!-- 核心功能 -->
+  <div class="section">
+    <h2>🎯 核心功能</h2>
+    <div class="cards">
+      <div class="card">
+        <div class="icon">🌤</div>
+        <h3>天气播报</h3>
+        <p>实时城市天气 + 7天预报，掌握每日穿衣、出行提醒。</p>
+        <div class="tags"><span>实时温度</span><span>7天预报</span></div>
+      </div>
+      <div class="card">
+        <div class="icon">🔮</div>
+        <h3>星座运势</h3>
+        <p>按生日自动计算星座，提供爱情、事业、财运、健康与幸运指南。</p>
+        <div class="tags"><span>爱情指数</span><span>幸运色</span><span>贵人星座</span></div>
+      </div>
+      <div class="card">
+        <div class="icon">💕</div>
+        <h3>恋爱计时</h3>
+        <p>记录恋爱天数，自动生日倒计时，支持情侣双人姓名展示。</p>
+        <div class="tags"><span>恋爱天数</span><span>生日倒计时</span></div>
+      </div>
+      <div class="card">
+        <div class="icon">💬</div>
+        <h3>每日金句</h3>
+        <p>每天精选一句温暖语录或情话，开启正能量的一天。</p>
+        <div class="tags"><span>精选语录</span><span>每日更新</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 工作流程 -->
+  <div class="section">
+    <h2>🔄 工作流程</h2>
+    <div class="flow">
+      <div class="flow-item">
+        <div class="num">1</div>
+        <h4>数据准备</h4>
+        <p>系统清晨自动获取天气、生成当日星座运势、抽取每日金句。</p>
+        <div class="arrow">➜</div>
+      </div>
+      <div class="flow-item">
+        <div class="num">2</div>
+        <h4>消息组装</h4>
+        <p>根据每位用户的城市、生日、恋爱日期，组装成专属消息。</p>
+        <div class="arrow">➜</div>
+      </div>
+      <div class="flow-item">
+        <div class="num">3</div>
+        <h4>微信推送</h4>
+        <p>通过微信公众号模板消息，在设定时间推送到订阅者微信。</p>
+        <div class="arrow">➜</div>
+      </div>
+      <div class="flow-item">
+        <div class="num">4</div>
+        <h4>点击查看详情</h4>
+        <p>用户收到消息后点击卡片，进入详情页查看完整天气、运势与计时。</p>
+        <div class="arrow">➜</div>
+      </div>
+      <div class="flow-item">
+        <div class="num">5</div>
+        <h4>每日自动循环</h4>
+        <p>次日清晨自动更新数据，重复上述流程，无需人工干预。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- 特色能力 -->
+  <div class="section">
+    <h2>✨ 特色能力</h2>
+    <div class="features-grid">
+      <div class="feature">
+        <div class="icon">⚡</div>
+        <div>
+          <h4>自动化运行</h4>
+          <p>一次配置后无需手动操作，系统自动在清晨完成所有数据准备和推送。</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="icon">👥</div>
+        <div>
+          <h4>多人个性化</h4>
+          <p>支持多人订阅，每个人收到的是基于自身城市、生日、恋爱信息定制的内容。</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="icon">🎨</div>
+        <div>
+          <h4>精美详情页</h4>
+          <p>点击模板消息进入详情页，以卡片化形式展示天气、运势、计时和金句。</p>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="icon">🔄</div>
+        <div>
+          <h4>每日自动更新</h4>
+          <p>运势每天随机生成且当天保持一致，次日清晨自动更新，不重复、不呆板。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    每天早上，让天气、运势与温暖，准时抵达你的微信 ☀️
+  </div>
+
+</div>
+</body>
+</html>
